@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بازی اعداد فارسی و دیجیتالی</title>
+<!-- فونت وزیرمتن؛ اگر اینترنت نباشد، بازی با فونت خود دستگاه اجرا می‌شود -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@500;700;900&display=swap" media="print" onload="this.media='all'">
+<style>
+/* ===== رنگ‌ها و پایه ===== */
+:root{--ink:#2b2250;--pink:#ff5d8f;--yellow:#ffd23f;--green:#22b573;--blue:#3a86ff;--purple:#7b5cff;--lcd:#14213d;--seg:#5dffb0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Vazirmatn,IRANSansX,Tahoma,sans-serif;color:var(--ink);min-height:100vh;
+  background:radial-gradient(circle at 15% 20%,#fff3b0 0 90px,transparent 91px),radial-gradient(circle at 85% 80%,#ffc8dd 0 130px,transparent 131px),linear-gradient(160deg,#bde0fe,#e2d6ff);
+  background-attachment:fixed}
+button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{max-width:920px;margin:0 auto;padding:12px 16px 32px}
+
+/* ===== نوار بالا ===== */
+header{background:#fff;border-radius:22px;padding:12px 14px;box-shadow:0 6px 0 rgba(43,34,80,.12)}
+.stats{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-weight:700}
+.chip{background:#f1edff;border-radius:99px;padding:4px 12px;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.tools button{white-space:nowrap;background:#f1edff;border-radius:99px;padding:6px 12px;font-weight:700}
+.bar{height:16px;background:#e9e4fb;border-radius:99px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(270deg,var(--pink),var(--yellow),var(--green));transition:width .5s}
+
+/* ===== کارت‌ها و دکمه‌ها ===== */
+.card{background:#fff;border-radius:28px;padding:22px 18px;margin-top:16px;text-align:center;box-shadow:0 8px 0 rgba(43,34,80,.12)}
+h1{font-size:clamp(1.4rem,5vw,2rem);margin-bottom:10px}
+p{line-height:2;font-size:1.08rem}
+.btn{display:inline-block;margin:8px 5px 0;padding:12px 26px;border-radius:99px;font-weight:900;font-size:1.1rem;background:var(--purple);color:#fff;box-shadow:0 5px 0 rgba(43,34,80,.28)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(43,34,80,.28)}
+.btn.green{background:#137a4d}.btn.light{background:#fff3c4;color:var(--ink)}
+
+/* ===== صفحه‌ی بازی: سؤال سمت راست، گزینه‌ها سمت چپ ===== */
+.dots{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.dots span{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--purple)}
+.dots .ok{background:var(--green);border-color:var(--green)}
+.dots .retry{background:var(--yellow);border-color:#e0a800}
+.dots .now{transform:scale(1.3)}
+.play{display:grid;grid-template-columns:1fr 1.35fr;gap:16px;align-items:stretch}
+.question{display:flex;flex-direction:column;justify-content:center;align-items:center}
+.persian{font-size:clamp(5rem,17vw,9.5rem);font-weight:900;line-height:1.35;color:var(--pink);direction:ltr}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center;margin-top:16px}
+.options.three{grid-template-columns:1fr}
+.opt{background:var(--lcd);border-radius:22px;padding:14px 8px;border:6px solid #fff;box-shadow:0 7px 0 rgba(43,34,80,.22);display:flex;justify-content:center;min-height:100px;align-items:center;transition:transform .15s}
+.opt:hover:not(:disabled){transform:translateY(-3px)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--green);animation:pop .6s}
+.opt.wrong{border-color:var(--yellow);opacity:.4;animation:shake .45s}
+.lcd{direction:ltr;display:flex;gap:10px;justify-content:center}
+.lcd svg{height:clamp(66px,12vw,92px);width:auto}
+.seg{fill:var(--seg);opacity:.07}
+.seg.on{opacity:1;filter:drop-shadow(0 0 3px var(--seg))}
+.msg{min-height:2.4em;margin-top:12px;text-align:center;font-weight:900;font-size:1.3rem;background:#fff;border-radius:99px;padding:8px 14px}
+.remind{background:var(--yellow);border-radius:99px;padding:9px 18px;font-weight:900;margin-top:8px}
+.remind:disabled{opacity:.5}
+
+/* ===== پنجره‌ها ===== */
+.overlay{position:fixed;inset:0;background:rgba(43,34,80,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.overlay .card{max-width:420px;width:100%;margin:0}
+.peek{background:var(--lcd);border-radius:22px;padding:20px;margin-top:10px}
+.example{display:flex;gap:18px;justify-content:center;align-items:center;margin:8px 0;flex-wrap:wrap}
+.example .persian{font-size:5rem}
+.example .box{background:var(--lcd);border-radius:18px;padding:14px 22px}
+.big{font-size:4.5rem;line-height:1.4}
+.star{display:inline-block;animation:jump .8s ease 3}
+.table{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.table div{background:#f1edff;border-radius:16px;padding:10px;font-weight:700}
+.table b{display:block;font-size:1.8rem}
+.medals{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.medals div{background:#fff3c4;border-radius:14px;padding:8px;font-weight:700}
+.medals .locked{background:#eee;opacity:.6}
+.credit{width:fit-content;margin:22px auto 0;background:#fff;border-radius:99px;padding:8px 20px;text-align:center}
+.by{color:var(--purple)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+
+@keyframes pop{40%{transform:scale(1.12)}}
+@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@keyframes jump{40%{transform:translateY(-24px) rotate(20deg)}}
+@media(max-width:640px){
+  .play{grid-template-columns:1fr;gap:0}
+  .persian{font-size:5.5rem}
+  .question{padding:10px}
+  .options.three{gap:10px}
+  .opt{min-height:88px;padding:10px 4px}
+  .lcd svg{height:64px}.lcd{gap:7px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="stats">
+      <span class="chip">🚩 مرحله <b id="hLevel"></b></span>
+      <span class="chip">💎 امتیاز <b id="hScore"></b></span>
+      <span class="chip">⭐ ستاره <b id="hStars"></b></span>
+      <span class="tools">
+        <button id="bMusic"></button>
+        <button id="bSound" aria-label="روشن یا خاموش کردن صدای دکمه‌ها"></button>
+        <button id="bHelp">❓ آموزش</button>
+        <button id="bReport">📊 گزارش</button>
+      </span>
+    </div>
+    <div class="bar" role="progressbar" aria-label="پیشرفت بازی" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="barFill"></i></div>
+  </header>
+  <main id="app"></main>
+  <footer class="credit">🎨 طراح و سازنده: <b>نرگس سادات خداشناس</b></footer>
+</div>
+<div class="overlay" id="modal" hidden><div class="card" id="modalBox" role="dialog" aria-modal="true"></div></div>
+<canvas id="fx"></canvas>
+
+<script>
+'use strict';
+/* ========== ۱) تنظیمات مرحله‌ها ========== */
+// from و to: بازه‌ی عددها ، n: تعداد گزینه‌ها ، similar: گزینه‌های شبیه به هم
+const LEVELS = [
+  {from:0, to:4, n:3, title:'آشنایی با عددها'},
+  {from:5, to:9, n:3, title:'بقیه‌ی عددهای یک‌رقمی'},
+  {from:10, to:15, n:3, title:'شروع عددهای دو‌رقمی'},
+  {from:16, to:20, n:3, title:'عددهای دو‌رقمی ساده'},
+  {from:21, to:30, n:4, title:'عددهای دو‌رقمی'},
+  {from:10, to:30, n:4, title:'مرور ۱۰ تا ۳۰'},
+  {from:31, to:40, n:4, title:'کمی سخت‌تر'},
+  {from:41, to:50, n:4, title:'برو جلو قهرمان'},
+  {from:31, to:50, n:4, title:'تمرین ترکیبی'},
+  {from:51, to:60, n:4, title:'عددهای بزرگ‌تر'},
+  {from:61, to:70, n:4, title:'عددهای شصت و هفتاد'},
+  {from:71, to:80, n:4, title:'ادامه بده'},
+  {from:61, to:80, n:4, title:'با دقت نگاه کن', similar:true},
+  {from:81, to:99, n:4, title:'چشم‌های تیزبین', similar:true},
+  {from:1, to:99, n:4, title:'مرحله‌ی قهرمانی', similar:true}
+];
+const QUESTIONS = 5, NEED = 4, FAST_MS = 5000;
+const MEDALS = {5:'استاد اعداد کوچک', 10:'قهرمان اعداد دو‌رقمی', 15:'نابغه‌ی اعداد تا ۹۹'};
+const PRAISE = ['آفرین!','عالی بود!','چه هوشی!','تو بهترینی!','بسیار خوب!'];
+const HINTS  = ['دوباره نگاه کن!','نزدیک شدی! یک بار دیگر.','اشکالی ندارد، دوباره امتحان کن.','با دقت به خط‌های روشن نگاه کن.'];
+const KEY = 'persianDigitsGame.v1';
+const LEVELS_VERSION = 2;   // اگر بازه‌ی مرحله‌ها عوض شود، این عدد را زیاد کنید
+
+/* ========== ۲) ابزارهای کمکی ========== */
+const $ = id => document.getElementById(id);
+const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const range = (a,b) => Array.from({length:b-a+1},(_,i)=>a+i);
+
+/* ========== ۳) ذخیره و بازیابی (localStorage) ========== */
+const fresh = () => ({level:1, score:0, stars:[], medals:[], right:0, wrong:0, sound:true, music:true, ver:LEVELS_VERSION, seenTutorial:false, finished:false, run:null, result:null});
+let S = load();
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if(d && d.level>=1 && d.level<=15 && Array.isArray(d.stars) && Array.isArray(d.medals)) {
+      if(d.ver!==LEVELS_VERSION){ d.run=null; d.ver=LEVELS_VERSION; }   // مرحله‌ی نیمه‌کاره‌ی قدیمی از نو ساخته می‌شود
+      return Object.assign(fresh(), d);
+    }
+  }catch(e){}
+  return fresh();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ========== ۴) نمایشگر هفت‌بخشی با SVG ========== */
+const SEGMENTS = {            // مختصات هر بخش
+  a:'12,8 17,3 43,3 48,8 43,13 17,13',
+  b:'50,10 55,15 55,44 50,49 45,44 45,15',
+  c:'50,51 55,56 55,85 50,90 45,85 45,56',
+  d:'12,92 17,87 43,87 48,92 43,97 17,97',
+  e:'10,51 15,56 15,85 10,90 5,85 5,56',
+  f:'10,10 15,15 15,44 10,49 5,44 5,15',
+  g:'12,50 17,45 43,45 48,50 43,55 17,55'
+};
+const DIGITS = ['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
+function lcd(n){
+  return '<span class="lcd" aria-hidden="true">' + String(n).split('').map(d =>
+    '<svg viewBox="0 0 60 100">' + Object.entries(SEGMENTS).map(([k,p]) =>
+      `<polygon class="seg${DIGITS[d].includes(k)?' on':''}" points="${p}"/>`).join('') + '</svg>'
+  ).join('') + '</span>';
+}
+
+/* ========== ۵) صداها (ساخته‌شده با Web Audio، بدون فایل) ========== */
+let audio;
+const TUNES = {
+  click:[[500,.05]],
+  right:[[660,.1],[880,.1],[1175,.18]],
+  wrong:[[330,.14],[262,.2]],
+  level:[[523,.12],[659,.12],[784,.12],[1047,.3]],
+  medal:[[784,.12],[784,.12],[784,.12],[1047,.2],[880,.15],[1319,.45]]
+};
+function play(name){
+  if(!S.sound) return;
+  try{
+    audio = audio || new (window.AudioContext||window.webkitAudioContext)();
+    audio.resume();
+    let t = audio.currentTime;
+    for(const [freq,len] of TUNES[name]){
+      const o=audio.createOscillator(), g=audio.createGain();
+      o.type = name==='wrong' ? 'sine' : 'triangle'; o.frequency.value=freq;
+      g.gain.setValueAtTime(.18,t); g.gain.exponentialRampToValueAtTime(.001,t+len);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t+len); t+=len*.85;
+    }
+  }catch(e){}
+}
+
+/* ---------- موسیقی ملایم پس‌زمینه (شبیه جعبه‌ی موسیقی) ---------- */
+const MELODY = [523,659,784,659, 587,698,880,698, 523,659,880,784, 587,784,659,523];
+const BASS   = [131,147,110,98];                 // یک نت بم کشیده برای هر چهار نت
+const BEAT = .6;
+let musicGain=null, musicTimer=0, nextNote=0, step=0;
+function note(freq,start,len,vol){
+  const o=audio.createOscillator(), g=audio.createGain();
+  o.type='sine'; o.frequency.value=freq;
+  g.gain.setValueAtTime(.0001,start);
+  g.gain.exponentialRampToValueAtTime(vol,start+.08);
+  g.gain.exponentialRampToValueAtTime(.0001,start+len);
+  o.connect(g).connect(musicGain); o.start(start); o.stop(start+len);
+}
+function schedule(){                             // نت‌های یک ثانیه‌ی آینده را می‌چیند
+  if(nextNote<audio.currentTime) nextNote=audio.currentTime+.1;
+  while(nextNote<audio.currentTime+1.5){
+    note(MELODY[step],nextNote,BEAT*1.8,.035);
+    if(step%4===0) note(BASS[step/4],nextNote,BEAT*4,.03);
+    nextNote+=BEAT; step=(step+1)%MELODY.length;
+  }
+}
+function startMusic(){
+  if(!S.music || musicTimer || document.hidden) return;
+  try{
+    audio = audio || new (window.AudioContext||window.webkitAudioContext)();
+    audio.resume();
+    musicGain=audio.createGain(); musicGain.connect(audio.destination);
+    nextNote=0; schedule(); musicTimer=setInterval(schedule,300);
+  }catch(e){}
+}
+function stopMusic(){
+  clearInterval(musicTimer); musicTimer=0;
+  if(musicGain){ musicGain.disconnect(); musicGain=null; }
+}
+
+/* ========== ۶) کاغذرنگی و ذرات ========== */
+const cv=$('fx'), cx=cv.getContext('2d'); let bits=[], raf=0;
+function confetti(count){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  cv.width=innerWidth; cv.height=innerHeight;
+  for(let i=0;i<count;i++) bits.push({x:innerWidth/2,y:innerHeight*.45,vx:(Math.random()-.5)*14,vy:-Math.random()*12-3,s:Math.random()*9+6,life:90,
+    c:pick(['#ff5d8f','#ffd23f','#22b573','#3a86ff','#7b5cff']), star:Math.random()<.25});
+  if(!raf) raf=requestAnimationFrame(tick);
+}
+function tick(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  bits = bits.filter(b=>b.life-- > 0);
+  for(const b of bits){ b.x+=b.vx; b.y+=b.vy; b.vy+=.35; b.vx*=.98; cx.fillStyle=b.c;
+    if(b.star){ cx.font=`${b.s*2.4}px sans-serif`; cx.fillText('★',b.x,b.y); } else cx.fillRect(b.x,b.y,b.s,b.s*.6); }
+  raf = bits.length ? requestAnimationFrame(tick) : 0;
+}
+
+/* ========== ۷) ساختن سؤال‌ها ========== */
+function makeNumbers(L){
+  const all = range(L.from, L.to);
+  let list = shuffle(all).slice(0,QUESTIONS);
+  while(list.length<QUESTIONS){            // بازه‌ی کوچک: تکرار، ولی نه پشت‌سرهم
+    const x = pick(all); if(x!==list[list.length-1]) list.push(x);
+  }
+  return list;
+}
+// میزان شباهت دو عدد (هرچه بیشتر، تشخیص سخت‌تر)
+function likeness(a,b){
+  const x=String(a), y=String(b); if(x.length!==y.length) return -99;
+  let diff=0;
+  for(let i=0;i<x.length;i++) for(const k in SEGMENTS) if(DIGITS[x[i]].includes(k)!==DIGITS[y[i]].includes(k)) diff++;
+  let score = -diff;
+  if(x[0]===y[0] || x[1]===y[1]) score+=3;           // دهگان یا یکان یکسان
+  if(x===y.split('').reverse().join('')) score+=6;   // جابه‌جا، مثل ۶۷ و ۷۶
+  return score;
+}
+function makeOptions(answer, L){
+  let others;
+  if(L.similar){
+    const pool = range(answer<10?0:10, answer<10?9:99).filter(v=>v!==answer);
+    others = shuffle(pool).sort((p,q)=>likeness(answer,q)-likeness(answer,p)).slice(0,6);
+    others = shuffle(others).slice(0,L.n-1);
+  } else {
+    others = shuffle(range(L.from,L.to).filter(v=>v!==answer)).slice(0,L.n-1);
+  }
+  return shuffle([answer, ...others]);
+}
+function newQuestion(){
+  const r=S.run, L=LEVELS[S.level-1], answer=r.numbers[r.i];
+  r.q = {answer, options:makeOptions(answer,L), tried:[], elapsed:0};
+}
+function startLevel(){
+  S.result=null;
+  S.run={numbers:makeNumbers(LEVELS[S.level-1]), i:0, marks:[], mistakes:0, q:null};
+  newQuestion(); save(); showGame();
+}
+
+/* ========== ۸) نوار بالا ========== */
+function header(){
+  $('hLevel').textContent = `${fa(S.level)} از ${fa(15)}`;
+  $('hScore').textContent = fa(S.score);
+  $('hStars').textContent = fa(S.stars.length);
+  $('bSound').textContent = S.sound ? '🔊' : '🔇';
+  $('bMusic').textContent = S.music ? '🎵 روشن' : '🎵 خاموش';
+  $('bMusic').setAttribute('aria-label', S.music ? 'خاموش کردن موسیقی' : 'روشن کردن موسیقی');
+  const done = S.finished ? 15 : (S.level-1) + (S.run ? S.run.i/QUESTIONS : (S.result && S.result.passed ? 1 : 0));
+  const pct = Math.round(done/15*100);
+  $('barFill').style.width = pct+'%'; $('bar').setAttribute('aria-valuenow',pct);
+}
+
+/* ========== ۹) صفحه‌ی بازی ========== */
+let screen='', timer=0, peekTimer=0, shownAt=0, locked=false;
+function clock(){ if(screen==='game' && shownAt && S.run){ S.run.q.elapsed += Date.now()-shownAt; shownAt=0; } }
+function leave(){ clock(); clearTimeout(timer); closeModal(); save(); }
+
+function showGame(){
+  screen='game'; locked=false;
+  const r=S.run, q=r.q, L=LEVELS[S.level-1];
+  const dots = range(0,QUESTIONS-1).map(i=>`<span class="${r.marks[i]||''}${i===r.i?' now':''}"></span>`).join('');
+  $('app').innerHTML = `
+    <div class="dots" aria-label="سؤال ${fa(r.i+1)} از ${fa(QUESTIONS)}">${dots}</div>
+    <div class="play">
+      <section class="card question">
+        <p><b>${L.title}</b><br>شکل دیجیتالی این عدد کدام است؟</p>
+        <div class="persian" id="num">${fa(q.answer)}</div>
+        <button class="remind" id="bPeek">💡 یادآوری (${fa(5)}− امتیاز)</button>
+      </section>
+      <section class="options ${L.n===3?'three':''}">
+        ${q.options.map((v,i)=>`<button class="opt${q.tried.includes(v)?' wrong':''}" data-v="${v}" aria-label="گزینه‌ی ${fa(i+1)}" ${q.tried.includes(v)?'disabled':''}>${lcd(v)}</button>`).join('')}
+      </section>
+    </div>
+    <div class="msg" id="msg" aria-live="polite">سؤال ${fa(r.i+1)} از ${fa(QUESTIONS)}</div>`;
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(b));
+  $('bPeek').onclick=peek;
+  shownAt=Date.now(); header();
+}
+
+function answer(btn){
+  if(locked) return;
+  const r=S.run, q=r.q, v=Number(btn.dataset.v);
+  play('click');
+  if(v!==q.answer){                              // پاسخ اشتباه: راهنمایی ملایم
+    q.tried.push(v); r.mistakes++; S.wrong++;
+    btn.classList.add('wrong'); btn.disabled=true;
+    $('msg').textContent='🤔 '+pick(HINTS);
+    setTimeout(()=>play('wrong'),60); save(); return;
+  }
+  locked=true; clock();                          // پاسخ درست
+  const first = q.tried.length===0, fast = first && q.elapsed<FAST_MS;
+  S.score += 10 + (fast?5:0); S.right++;
+  r.marks[r.i] = first ? 'ok' : 'retry';
+  btn.classList.add('right');
+  document.querySelectorAll('.opt,#bPeek').forEach(b=>b.disabled=true);
+  $('msg').textContent = `🎉 ${pick(PRAISE)} +${fa(10)}${fast?` ⚡ سرعت +${fa(5)}`:''}`;
+  setTimeout(()=>play('right'),60); confetti(35);
+  r.i++;
+  if(r.i<QUESTIONS) newQuestion(); else finishLevel();
+  save(); header();
+  timer=setTimeout(()=>S.run?showGame():showResult(true), 1400);
+}
+
+function peek(){
+  if(locked) return;
+  play('click'); S.score=Math.max(0,S.score-5); save(); header();
+  openModal(`<p><b>خوب نگاه کن!</b></p><div class="persian">${fa(S.run.q.answer)}</div><div class="peek">${lcd(S.run.q.answer)}</div>`);
+  peekTimer=setTimeout(closeModal,1000);
+}
+
+/* ========== ۱۰) پایان مرحله ========== */
+function finishLevel(){
+  const r=S.run, n=S.level;
+  const good = r.marks.filter(m=>m==='ok').length;   // فقط پاسخ‌های درست در اولین تلاش
+  const res = {level:n, good, passed:good>=NEED, bonus:false, medal:null};
+  if(res.passed){
+    if(r.mistakes===0){ res.bonus=true; S.score+=50; if(!S.stars.includes(n)) S.stars.push(n); }
+    if(MEDALS[n] && !S.medals.includes(n)){ S.medals.push(n); res.medal=n; }
+    if(n===15) S.finished=true;
+  }
+  S.result=res; S.run=null;
+}
+function showResult(celebrate){
+  screen='result';
+  const x=S.result;
+  const medal = x.medal ? `<div class="big star">🏅</div><h1>نشان «${MEDALS[x.medal]}» مال تو شد!</h1>` : '';
+  $('app').innerHTML = x.passed ? `
+    <section class="card">
+      ${medal || `<div class="big"><span class="star">${x.bonus?'⭐':'🎈'}</span></div>`}
+      <h1>مرحله‌ی ${fa(x.level)} را تمام کردی!</h1>
+      <p>${fa(x.good)} پاسخ از ${fa(QUESTIONS)} را همان بار اول درست گفتی.</p>
+      ${x.bonus?`<p><b>بدون هیچ اشتباه! ${fa(50)} امتیاز جایزه و یک ستاره ⭐</b></p>`:''}
+      <button class="btn green" id="bGo">${x.level===15?'🏆 دیدن گزارش':'مرحله‌ی بعد ◀'}</button>
+    </section>` : `
+    <section class="card">
+      <div class="big">💪</div><h1>چیزی نمانده!</h1>
+      <p>${fa(x.good)} پاسخ را بار اول درست گفتی.<br>برای رفتن به مرحله‌ی بعد، ${fa(NEED)} تا لازم است. تو می‌توانی!</p>
+      <button class="btn green" id="bGo">🔁 دوباره همین مرحله</button>
+    </section>`;
+  $('bGo').onclick=()=>{ play('click');
+    if(x.passed && x.level===15){ showReport(); return; }
+    if(x.passed) S.level++;
+    startLevel(); };
+  header();
+  if(celebrate && x.passed){ play(x.medal?'medal':'level'); confetti(x.medal?180:90); }
+}
+
+/* ========== ۱۱) گزارش پایانی ========== */
+function showReport(){
+  leave(); screen='report';
+  const end = S.result && S.result.passed && S.result.level===15;
+  $('app').innerHTML=`
+    <section class="card">
+      <h1>${S.finished?'🏆 تبریک! بازی را تمام کردی':'📊 گزارش بازی'}</h1>
+      <div class="table">
+        <div>✅ پاسخ درست<b>${fa(S.right)}</b></div>
+        <div>🤔 پاسخ اشتباه<b>${fa(S.wrong)}</b></div>
+        <div>💎 امتیاز کل<b>${fa(S.score)}</b></div>
+        <div>⭐ ستاره‌ها<b>${fa(S.stars.length)}</b></div>
+      </div>
+      <p><b>مدال‌ها: ${fa(S.medals.length)} از ${fa(3)}</b></p>
+      <div class="medals">${Object.entries(MEDALS).map(([n,t])=>S.medals.includes(+n)?`<div>🏅 ${t}</div>`:`<div class="locked">🔒 ${t} (پایان مرحله‌ی ${fa(n)})</div>`).join('')}</div>
+      <button class="btn green" id="bCont">▶ ادامه از همین مرحله</button>
+      <button class="btn light" id="bNew">🔄 از نو بازی</button>
+    </section>`;
+  $('bCont').onclick=()=>{ play('click');
+    if(S.run) showGame();
+    else if(S.result && !end) showResult(false);
+    else startLevel(); };
+  $('bNew').onclick=askReset;
+  header();
+}
+function askReset(){
+  play('click');
+  openModal(`<h1>از اول شروع کنیم؟</h1><p>امتیاز، ستاره‌ها و مدال‌ها پاک می‌شوند.</p>
+    <button class="btn" id="bYes">بله، از نو</button><button class="btn light" id="bNo">نه</button>`);
+  $('bYes').onclick=()=>{ const {sound,music}=S; S=fresh(); S.sound=sound; S.music=music; S.seenTutorial=true; closeModal(); startLevel(); };
+  $('bNo').onclick=closeModal;
+}
+
+/* ========== ۱۲) آموزش اولیه ========== */
+function showTutorial(i=0){
+  if(i===0) leave();
+  screen='tutorial';
+  const slides=[
+    `<h1>سلام دوست من! 👋</h1><p class="by">طراح و سازنده: <b>نرگس سادات خداشناس</b></p><p>هر عدد را می‌شود دو جور نوشت:</p>
+     <div class="example"><div><div class="persian">۵</div><p>شکل فارسی</p></div><div><div class="box">${lcd(5)}</div><p>شکل دیجیتالی<br>(مثل ساعت و ماشین‌حساب)</p></div></div>`,
+    `<h1>چطور بازی کنیم؟ 🎮</h1><p>عدد فارسی را ببین.<br>بعد روی شکل دیجیتالی همان عدد بزن.</p>
+     <div class="example"><div class="persian">۲۴</div><span class="big">👈</span><div class="box">${lcd(24)}</div></div>`,
+    `<h1>جایزه‌ها 🎁</h1><p>✅ هر پاسخ درست: ${fa(10)} امتیاز<br>⚡ پاسخ زودتر از ${fa(5)} ثانیه: ${fa(5)} امتیاز بیشتر<br>⭐ مرحله‌ی بدون اشتباه: ${fa(50)} امتیاز و یک ستاره<br>🚩 در هر مرحله ${fa(NEED)} پاسخ را بار اول درست بگو<br>💡 دکمه‌ی یادآوری: ${fa(5)} امتیاز کم می‌کند</p>`
+  ];
+  const last=i===slides.length-1;
+  $('app').innerHTML=`<section class="card">${slides[i]}
+    <div class="dots">${slides.map((_,k)=>`<span class="${k===i?'ok':''}"></span>`).join('')}</div>
+    ${i?'<button class="btn light" id="bPrev">قبلی</button>':''}
+    <button class="btn green" id="bNext">${last?'🚀 شروع بازی':'بعدی ◀'}</button></section>`;
+  if(i) $('bPrev').onclick=()=>{play('click');showTutorial(i-1);};
+  $('bNext').onclick=()=>{ play('click');
+    if(!last) return showTutorial(i+1);
+    S.seenTutorial=true; save(); resume(); };
+  header();
+}
+
+/* ========== ۱۳) پنجره، دکمه‌ها و شروع ========== */
+function openModal(html){ clearTimeout(peekTimer); $('modalBox').innerHTML=html; $('modal').hidden=false; }
+function closeModal(){ clearTimeout(peekTimer); $('modal').hidden=true; }
+function resume(){ if(S.run && S.run.q) showGame(); else if(S.result) showResult(false); else startLevel(); }
+
+$('bSound').onclick=()=>{ S.sound=!S.sound; save(); header(); play('click'); };
+$('bMusic').onclick=()=>{ S.music=!S.music; save(); header(); S.music?startMusic():stopMusic(); };
+// مرورگرها فقط بعد از اولین لمس یا کلید اجازه‌ی پخش صدا می‌دهند
+addEventListener('click',startMusic);
+addEventListener('keydown',startMusic);
+document.addEventListener('visibilitychange',()=>{ document.hidden ? stopMusic() : startMusic(); });
+$('bHelp').onclick=()=>{ play('click'); showTutorial(0); };
+$('bReport').onclick=()=>{ play('click'); showReport(); };
+addEventListener('pagehide',()=>{ clock(); save(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ clock(); save(); } else if(screen==='game' && !locked) shownAt=Date.now(); });
+
+if(S.seenTutorial) resume(); else showTutorial(0);
+</script>
+</body>
+</html>
